@@ -7,7 +7,7 @@ from ags.replay.guards import NoMarket, ReadOnly
 from ags.replay.spec import ReplaySpec
 from ags.replay.variants import COORDINATORS
 from ags.storage import LocalStorage, Prefixed, Storage
-from ags.tools.track_record import read_track_record
+from ags.tools.track_record import TRACK_RECORD_DAYS, read_track_record
 
 ANALYSTS = ("technical", "news", "weather", "supply_demand")
 
@@ -79,8 +79,8 @@ def replay_coordinator(store: Storage, spec: ReplaySpec, run_id: str, chat_clien
     history = _ForkedLogs(official_logs, replay_logs, spec.fork_at)
     audits = _ForkedAudits(ReadOnly(Prefixed(store, "audits")), spec.fork_at)
 
-    def track_record(lookback_weeks: int) -> list[dict]:
-        return read_track_record(history, audits, commodity=commodity, lookback_weeks=lookback_weeks, as_of=as_of)
+    def track_record() -> list[dict]:
+        return read_track_record(history, audits, commodity=commodity, lookback_days=TRACK_RECORD_DAYS, as_of=as_of)
 
     with RunLog(replay_logs, run_id, buffered=not isinstance(store, LocalStorage)) as log:
         for agent in ANALYSTS:

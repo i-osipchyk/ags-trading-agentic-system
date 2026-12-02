@@ -26,6 +26,11 @@ directional call opens, a neutral or failed call neither flips nor counts, and a
 confirmed yet is passed on as neutral (the guardrails then hold the leg). Applied to whichever calls are
 replayed (the logged ones, or `--trend`); the calls themselves are not changed on the official record.
 
+`--slot morning|evening` replays only one cycle a day: the logged cycles before 14:00 UTC (06:00 ET) or from
+14:00 UTC (12:30 ET), so the book trades and is marked once a day. The calls are the logged ones (an evening
+call was made with the morning's news carried forward, not re-searched), so this is "the same calls, acted on
+once a day", not a rerun of a once-a-day pipeline.
+
 Usage: uv run python scripts/run_shadow_replay.py [--equity 100000] [--replay-id shadow-100k]
                                                  [--sizer conviction|flat_hold|flat_exit|risk_hold|risk_exit]
 """
@@ -224,6 +229,7 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Replay the shadow book from a flat account.")
     parser.add_argument("--equity", type=float, default=100_000)
     parser.add_argument("--replay-id", default="shadow-100k")
+    parser.add_argument("--slot", choices=("morning", "evening"), help="replay one cycle a day only")
     parser.add_argument("--confirm", type=int, default=0, help="flip a position only after N consecutive opposite calls")
     parser.add_argument("--trend", choices=("short", "medium"))
     parser.add_argument("--sizer", choices=("conviction", "flat_hold", "flat_exit", "risk_hold", "risk_exit"), default="conviction")
@@ -240,6 +246,11 @@ def main(argv: list[str] | None = None) -> None:
         k.rsplit("/", 1)[1].removesuffix(".json")
         for k in official.list("portfolio/shadow/cycles/") if k.endswith(".json")
     )
+    if args.slot:
+        def hour(cycle_id: str) -> int:
+            return datetime.fromisoformat(json.loads(official.get(f"portfolio/shadow/cycles/{cycle_id}.json"))["as_of"]).hour
+
+        cycles = [c for c in cycles if (hour(c) >= 14) == (args.slot == "evening")]
     print(f"{len(cycles)} cycles, starting equity {args.equity:,.0f}")
     records = {c: json.loads(official.get(f"portfolio/shadow/cycles/{c}.json")) for c in cycles}
     if args.trend:

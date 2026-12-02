@@ -343,20 +343,22 @@ def test_run_pipeline_leaves_price_at_call_empty_when_prices_are_unavailable(tmp
 
 
 def test_run_pipeline_gives_the_coordinator_its_past_calls_but_not_the_current_run(tmp_path):
-    past_id = "corn_2026-05-29T18-30-00Z"
+    past_id = "corn_2026-06-01T18-30-00Z"  # 4 days before TRIGGER, inside the 5-day window
+    old_id = "corn_2026-05-29T18-30-00Z"  # 7 days before: outside it
     past_call = {**_CANNED["Coordinator"], "call": "bullish", "price_at_call": None}
     (tmp_path / "logs").mkdir()
     RunLog(tmp_path / "logs", past_id).append(agent="coordinator", event_type="output", payload=past_call)
+    RunLog(tmp_path / "logs", old_id).append(agent="coordinator", event_type="output", payload=past_call)
     (tmp_path / "audits" / past_id).mkdir(parents=True)
-    (tmp_path / "audits" / past_id / "1w.json").write_text(
+    (tmp_path / "audits" / past_id / "1d.json").write_text(
         json.dumps(
             {
-                "checkpoint_weeks": 1,
+                "checkpoint_days": 1,
                 "direction_correct": True,
                 "driver_verdicts": [],
                 "calibration_note": "fine",
                 "thesis_vs_outcome": "matched",
-                "graded_at": "2026-06-05T12:00:00+00:00",
+                "graded_at": "2026-06-02T12:00:00+00:00",
             }
         )
     )
@@ -389,7 +391,7 @@ def test_run_pipeline_gives_the_coordinator_its_past_calls_but_not_the_current_r
     ]
     [runs] = [json.loads(r["content"])["runs"] for r in tool_results]
     assert [r["run_id"] for r in runs] == [past_id]
-    assert [a["checkpoint_weeks"] for a in runs[0]["audits"]] == [1]
+    assert [a["checkpoint_days"] for a in runs[0]["audits"]] == [1]
 
 
 # --- News: Tavily on the first cycle only; the second cycle carries it forward -------------

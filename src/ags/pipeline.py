@@ -18,7 +18,7 @@ from ags.tools.pit_store import ET
 from ags.tools.sources.prices import LIVE_CYCLE_MAX_AGE, get_prices, get_quote
 from ags.tools.sources.usda import EsmisClient
 from ags.tools.supply_demand import compute_supply_demand
-from ags.tools.track_record import read_track_record
+from ags.tools.track_record import TRACK_RECORD_DAYS, read_track_record
 from ags.versioning import version_stamp
 
 
@@ -228,8 +228,8 @@ def _run(raw_log, run_id, commodity, as_of, trigger_timestamp, chat_client, mode
     if audit_dir is not None:
         # Coordinator-only, and bounded by this run's own trigger so the
         # current run (and anything later) never appears in its own record.
-        track_record = lambda lookback_weeks: read_track_record(  # noqa: E731
-            log_dir, audit_dir, commodity=commodity, lookback_weeks=lookback_weeks, as_of=trigger_timestamp
+        track_record = lambda: read_track_record(  # noqa: E731
+            log_dir, audit_dir, commodity=commodity, lookback_days=TRACK_RECORD_DAYS, as_of=trigger_timestamp
         )
 
     try:

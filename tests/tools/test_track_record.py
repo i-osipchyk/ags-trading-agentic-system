@@ -138,3 +138,24 @@ def test_skips_runs_whose_coordinator_produced_no_call(tmp_path):
     record = read_track_record(log_dir, audit_dir, commodity="corn", lookback_weeks=8, as_of=AS_OF)
 
     assert [r["run_id"] for r in record] == ["corn_2026-05-28T18-30-00Z"]
+
+
+def test_a_days_window_lists_only_the_calls_inside_it(tmp_path):
+    log_dir, audit_dir = _read(tmp_path)
+    _write_run(log_dir, "corn_2026-05-30T18-30-00Z")  # 6 days before AS_OF: outside a 5-day window
+    _write_run(log_dir, "corn_2026-06-01T18-30-00Z")
+    _write_run(log_dir, "corn_2026-06-05T12-00-00Z")
+
+    record = read_track_record(log_dir, audit_dir, commodity="corn", lookback_days=5, as_of=AS_OF)
+
+    assert [r["run_id"] for r in record] == ["corn_2026-06-01T18-30-00Z", "corn_2026-06-05T12-00-00Z"]
+
+
+def test_exactly_one_window_unit_is_required(tmp_path):
+    import pytest
+
+    log_dir, audit_dir = _read(tmp_path)
+    with pytest.raises(ValueError):
+        read_track_record(log_dir, audit_dir, commodity="corn", as_of=AS_OF)
+    with pytest.raises(ValueError):
+        read_track_record(log_dir, audit_dir, commodity="corn", lookback_weeks=1, lookback_days=5, as_of=AS_OF)
