@@ -146,8 +146,8 @@ def test_coordinator_can_read_its_track_record_through_a_tool():
     past = [{"run_id": "corn_2026-05-29T18-30-00Z", "call": "bullish", "audits": []}]
     asked = []
 
-    def track_record(lookback_weeks):
-        asked.append(lookback_weeks)
+    def track_record():
+        asked.append(True)
         return past
 
     tool_call = {
@@ -170,7 +170,7 @@ def test_coordinator_can_read_its_track_record_through_a_tool():
     )
 
     assert [t["function"]["name"] for t in client.calls[0]["tools"]] == ["read_track_record"]
-    assert asked == [6]
+    assert asked == [True]  # a lookback argument the model still sends is ignored
     tool_message = client.calls[1]["messages"][-1]
     assert tool_message["role"] == "tool"
     assert json.loads(tool_message["content"]) == {"runs": past}

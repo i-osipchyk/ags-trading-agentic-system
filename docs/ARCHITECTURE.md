@@ -360,8 +360,16 @@ Not in the original design doc — added so the coordinator can check its own
 past calls against how they graded out, and adjust emphasis accordingly
 (e.g. "the driver I leaned on last time didn't play out — weight it less").
 
+- **Window: the last 5 calendar days** (`TRACK_RECORD_DAYS`), fixed in code. The tool takes no
+  argument; the model used to pick 12 or 16 weeks, and the result grew to ~620 KB (~180k
+  tokens) per run by December, taking the coordinator from about $0.005 to $0.029 a run with no
+  measured effect on calls, conviction or flips. A short window keeps it a near-term check on
+  the last few calls. Consequence: in 5 days only the 1-day diagnostic checkpoint is graded
+  (1/2/4/8-week audits arrive later), so the coordinator no longer sees weekly verdicts.
+  Runs from before this change had the long window, so earlier and later calls are not under
+  identical conditions (the run's `version` stamp tells them apart).
 - **Mechanism:** a read-only join tool, **replacing** `read_thesis_log`:
-  `read_track_record(symbol, lookback_weeks)`. Per past `run_id` in the
+  `read_track_record(symbol, ...)`. Per past `run_id` in the
   window, returns `{call, conviction, thesis, key_drivers,
   supporting_analysts, dissenting_analysts}` plus whatever audit checkpoints
   exist for it (`{checkpoint_weeks, direction_correct, driver_verdicts,

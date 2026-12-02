@@ -4,6 +4,9 @@ from pathlib import Path
 
 from ags.storage import Storage, as_storage
 
+# The window the coordinator is shown: calendar days, so a Monday cycle still sees the Friday ones.
+TRACK_RECORD_DAYS = 5
+
 _CALL_FIELDS = ("call", "conviction", "thesis", "key_drivers", "supporting_analysts", "dissenting_analysts")
 
 
@@ -35,9 +38,20 @@ def _audits(audit_store: Storage, run_id: str, as_of: datetime) -> list[dict]:
     return sorted(audits, key=_horizon_days)
 
 
-def read_track_record(log_dir: Storage | Path, audit_dir: Storage | Path, *, commodity: str, lookback_weeks: int, as_of: datetime) -> list[dict]:
+def read_track_record(
+    log_dir: Storage | Path,
+    audit_dir: Storage | Path,
+    *,
+    commodity: str,
+    as_of: datetime,
+    lookback_weeks: int | None = None,
+    lookback_days: int | None = None,
+) -> list[dict]:
+    """Past coordinator calls for `commodity` in the window before `as_of`, with the audits graded by then."""
+    if (lookback_weeks is None) == (lookback_days is None):
+        raise ValueError("give exactly one of lookback_weeks and lookback_days")
     log_store, audit_store = as_storage(log_dir), as_storage(audit_dir)
-    earliest = as_of - timedelta(weeks=lookback_weeks)
+    earliest = as_of - (timedelta(weeks=lookback_weeks) if lookback_weeks is not None else timedelta(days=lookback_days))
     record = []
     for key in log_store.list(f"{commodity}_"):
         if "/" in key or not key.endswith(".jsonl"):

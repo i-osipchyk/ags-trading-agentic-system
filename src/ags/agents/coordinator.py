@@ -39,7 +39,7 @@ Respond with a JSON object containing exactly these fields:
 No other text — JSON only.
 
 If the read_track_record tool is available, you may call it to review your own
-past calls for {commodity} and how they graded out. Its data is variable-shaped:
+calls for {commodity} from the last few days and how they graded out so far. Its data is variable-shaped:
 each past run lists only the audit checkpoints (1/2/4/8 weeks) that have been
 graded so far, so a run with no audits simply has not been graded yet — that is
 not a miss. Use it to weigh drivers that did or didn't play out, not to
@@ -175,7 +175,7 @@ def run_coordinator(
     model: str,
     analyst_outputs: dict,
     price_at_call: dict | None = None,
-    track_record: Callable[[int], list[dict]] | None = None,
+    track_record: Callable[[], list[dict]] | None = None,
 ) -> dict:
     system_prompt = SYSTEM_PROMPT_TEMPLATE.format(commodity=commodity, as_of=as_of.isoformat(), horizon=HORIZON)
     user_prompt = (
@@ -189,15 +189,13 @@ def run_coordinator(
         tools.append(
             ToolSpec(
                 name="read_track_record",
-                description="Your own past calls for this commodity, each with whichever audit checkpoints have been graded.",
-                parameters={
-                    "type": "object",
-                    "properties": {
-                        "lookback_weeks": {"type": "integer", "description": "How many weeks back to read."}
-                    },
-                    "required": ["lookback_weeks"],
-                },
-                function=lambda lookback_weeks: {"runs": track_record(lookback_weeks)},
+                description=(
+                    "Your own calls for this commodity from the last few days, each with whichever audit "
+                    "checkpoints have been graded. Takes no arguments: the window is fixed."
+                ),
+                parameters={"type": "object", "properties": {}},
+                # The window is fixed in code; a model that still passes a lookback argument is ignored.
+                function=lambda **_ignored: {"runs": track_record()},
             )
         )
 
